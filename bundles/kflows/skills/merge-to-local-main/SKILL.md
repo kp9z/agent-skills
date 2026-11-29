@@ -1,17 +1,29 @@
 ---
 name: merge-to-local-main
-description: Merge the current chat's work into local main and push it to the remote. Use only when the user explicitly invokes /merge-to-local-main or $merge-to-local-main. Do not activate from a natural-language request alone.
+description: Ship the current chat's work to main through a pull request. Opens the PR, has a subagent run and fix tests, updates the PR, merges once green, then syncs local main. Use only when the user explicitly invokes /merge-to-local-main or $merge-to-local-main. Do not activate from a natural-language request alone.
 ---
 
-# Merge to Local Main
+# Merge to Main via Pull Request
 
-Include only this chat's work and follow the repository's required checks and merge rules.
+Include only this chat's work; leave unrelated changes untouched. Follow the repository's required checks and merge rules (`AGENTS.md`, branch protections).
 
-1. Pull remote `main` into local `main` with a fast-forward-only update so local `main` is up to date. If `main` is checked out in another worktree, update it there. If local `main` has diverged, stop and report the blocker.
-2. Rebase the current chat's branch onto the updated local `main`. Resolve conflicts while preserving the intended behavior of both sides, and complete the rebase before testing.
-3. Before the full suite, map the rebased changes and conflict resolutions to affected tests and required checks. Include direct callers and shared flows; use broader coverage when impact is uncertain. Run these checks first. Fix failures with focused reruns until all affected checks pass. Verify selected tests actually executed; retain failure evidence and passing result bundles.
-4. Then run the full test suite and required checks unless they already passed for the exact rebased code being merged. If it fails, diagnose and fix the failure, verify the fix with affected checks first, then run the full suite on the final code. If an error cannot be resolved, keep the chat open and report the blocker. Use runner progress and completion receipts for elapsed time and remaining tests; inspect detailed logs on failure or a stall instead of repeatedly reading log tails. Report milestones and actionable failures without narrating each test.
-5. Merge the verified branch into local `main` and push `main` to the remote. If remote `main` advances before the push, repeat the sync, rebase, and verification steps before retrying. Respect branch protections; if the repository requires a pull request, follow that merge path instead.
-6. Confirm the merged work reached remote `main`, then report the successful merge and keep the current chat open.
+1. **Sync.** Commit this chat's remaining work. Fetch `origin` and rebase the chat's branch onto `origin/main`, resolving conflicts so both sides keep their intended behavior. Done when the rebase is complete and the tree is clean.
+2. **Open the PR.** Push the branch (`--force-with-lease` after a rebase) and open a PR against `main` with `gh pr create`, or reuse the branch's open PR. Give it a draft description: the problem, what changed and why.
+3. **Test and fix with a subagent.** Dispatch one subagent on the PR's local branch. Brief it with the changed files, any conflict resolutions, and this job:
+   - Map the changes to affected tests and required checks, including direct callers and shared flows; widen coverage when impact is uncertain. Run those first and fix failures with focused reruns.
+   - Then run the full routine suite and required checks on the final code.
+   - Track long runs by runner progress and completion receipts; open detailed logs on a failure or a stall.
+   - Commit each fix as a small, focused commit with a descriptive message.
+   - Report: commands run, pass/fail counts proving the selected tests executed, each fix and why, and anything unresolved.
 
-If merging or pushing fails, keep the chat open and report the blocker.
+   Done when affected checks and the full suite pass on the branch's final commit, or the subagent reports a blocker. Review the subagent's commits before pushing them.
+4. **Update the PR.** Push the fixes. Rewrite the description (`gh pr edit --body-file`) with:
+   - **Summary**: the problem and the outcome.
+   - **Changes**: what changed and why, including conflict resolutions and every fix made during testing.
+   - **Verification**: commands run and their pass counts.
+5. **Get to green.** Wait for the PR's required CI checks to finish, using the host's PR monitoring when it has one, otherwise `gh pr checks --watch`. On a CI failure, send it to the same subagent to fix, then repeat step 4. If `main` advanced and the PR is behind or conflicting, return to step 1.
+6. **Merge.** When local verification and all required checks are green and the PR is mergeable, merge with `gh pr merge` using the repository's allowed merge method, and delete the remote branch.
+7. **Sync local `main`.** Fast-forward local `main` to `origin/main`: where `main` is checked out in another worktree, run `git -C <that worktree> pull --ff-only`; otherwise `git fetch origin main:main`. If local `main` has diverged, stop and report it.
+8. **Confirm.** Verify the merge commit is on `origin/main` and local `main` matches it. Report the PR link, the merge commit, and the test summary, and keep the chat open.
+
+When any step hits a blocker it cannot resolve, leave the PR open, report the blocker with its evidence, and keep the chat open.

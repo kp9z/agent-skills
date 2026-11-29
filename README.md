@@ -109,9 +109,11 @@ configuration, label mapping, and domain rules. The iOS bundle stays project-loc
   workflow is explicitly requested. It runs only as `$sync_skills`
   or `/sync_skills`, with optional skill names to narrow the scope.
 
-- `merge-to-local-main` merges the current chat's verified work into `main`,
-  pushes the result, and keeps the chat open. It requires explicit invocation
-  via `/merge-to-local-main` or `$merge-to-local-main`.
+- `merge-to-local-main` ships the current chat's work through a pull request
+  against `main`: a subagent runs and fixes the tests, the PR description records
+  every change, and the PR merges once local checks and CI are green. It then
+  fast-forwards local `main` and keeps the chat open. It requires explicit
+  invocation via `/merge-to-local-main` or `$merge-to-local-main`.
 
 - `pull_main` fast-forwards local `main` to the latest remote `main` without merging,
   rebasing, or switching the current branch, and stops on divergence. It runs

@@ -39,7 +39,8 @@ it with upstream files would discard the kFlows setup and triage customizations.
 6. Copy all `harness_improver` scripts, references, and helper tests. Its helpers
    need Python 3; GitHub CLI operations also need authenticated `gh`. Run its
    offline checks with `python3 -m unittest discover -s <skill-directory>/tests`.
-7. `merge-to-local-main` needs Git and authenticated push access. Install it with
+7. `merge-to-local-main` needs Git, authenticated push access, and authenticated
+   `gh` to open, update, and merge pull requests. Install it with
    the other user-level kFlows skills; its Git commands operate in the target
    project checkout, not the installation directory.
    `pull_main` has the same Git needs (fetch access only) and the same explicit-only
