@@ -56,8 +56,10 @@ automated turns.
 - A report quotes only the start of the worker's summary. Verify the branch,
   commit, checks and issue state yourself before integrating.
 - After many reports in a row with no user message, further reports wait for
-  the user's next message. Before stopping, record each worker's state and
-  ask the user to reply "continue".
+  the user's next message. Record each worker's state, then arm the same
+  background timer as a quota pause, set about 10 minutes out. Its exit
+  resumes the orchestrator, which reconciles idle workers (Standby workers
+  step 3). Never ask the user to reply "continue".
 - A worker that is waiting for the user's answer is not complete. Report it
   with its session link (`[title](#local_…)`) and defer it as SKILL.md describes.
 
@@ -77,19 +79,42 @@ so pause on purpose instead of running into it.
    filters, integration worktree, branch and verified commit, ownership
    registry path, and for each worker its id, dispatch id, checkout, branch,
    phase, pending action and cursor.
-3. **Schedule the wake-up.** Take `resetsAt` of the window that triggered the
-   pause and create a one-time task with
-   `mcp__scheduled-tasks__create_scheduled_task`: `fireAt` five minutes after
-   that time, `notifyOnCompletion: true` and a prompt that only replies
-   `ticket_marathon quota reset`. Its completion notification resumes this
-   orchestrator session. Then end the turn, reporting the pause, the state
-   file, completed tickets and the wake-up time in the user's local time.
-   The task runs only while the desktop app is open; otherwise at next launch.
-4. **Resume.** When woken, call `get_usage` again. If the window has not reset,
-   schedule another wake-up and stop. Otherwise read the state file, reconcile
-   it with the registry, branches and issues as on any resume, and continue by
-   sending DISPATCH to standby workers (see below). The wake-up turn needs no
-   new sessions.
+3. **Arm the wake-up in this session.** Never wait for the user to type
+   "continue". Take `resetsAt` of the window that triggered the pause, then:
+   - **Timer (primary).** Run a `Bash` command with `run_in_background: true`
+     that sleeps until five minutes after `resetsAt` and then prints
+     `ticket_marathon quota reset`. For example:
+     `sleep $(( $(date -j -u -f %Y-%m-%dT%H:%M:%S <resetsAt without Z or ms> +%s) + 300 - $(date +%s) )); echo ticket_marathon quota reset`.
+     When it exits, the app resumes **this** orchestrator session.
+   - **Scheduled task (backup).** Create a one-time task with
+     `mcp__scheduled-tasks__create_scheduled_task`, with `fireAt` ten minutes
+     after `resetsAt` and a unique title, such as
+     `Ticket marathon #<spec> quota reset <k>`. A scheduled task runs as a
+     **separate** session, so a prompt that only replies never reaches the
+     orchestrator. Use this prompt, with the real orchestrator id filled in:
+
+     ```text
+     Your only job is to wake a paused ticket marathon. Load the SendMessage
+     tool with ToolSearch ("select:SendMessage") if it is not loaded, then
+     make exactly one call:
+       SendMessage
+         to: "<orchestrator local_… id>"
+         message: "ticket_marathon quota reset: resume the marathon now."
+     Use that exact id as `to`; do not look up sessions or use a display
+     name. If the call fails, retry once, then reply with the error. Do
+     nothing else: no other tools, no repository work.
+     ```
+
+   Then end the turn, reporting the pause, the state file, completed tickets
+   and the wake-up time in the user's local time. Both wake-ups need the Mac
+   and the desktop app to stay awake; the user manages that.
+4. **Resume.** The timer's exit or the backup's message wakes the
+   orchestrator; ignore the second one if the run has already resumed. Call
+   `get_usage` again. If the window has not reset, arm another wake-up and
+   stop. Otherwise read the state file, reconcile it with the registry,
+   branches and issues as on any resume, and continue by sending DISPATCH to
+   standby workers (see below). A wake-up turn cannot start sessions, so it
+   relies on standby workers that already exist and are not archived.
 
 ## Standby workers (automated turns cannot start sessions)
 
@@ -101,8 +126,10 @@ existing session works in every turn. So:
 1. In the first user-typed turn, after building the queue, start one session
    per scoped ticket: fill every slot, then add the next tickets in dependency
    order, up to the whole scope. The orchestrator session itself must call
-   `start_session`; standby workers started from any other session (a side
-   chat, a fork) are not linked to the orchestrator. First get the
+   `start_session`. Standby workers started from any other session (a side
+   chat, a fork) are not linked to the orchestrator: their turn-end notes go
+   elsewhere, archiving that other session can take them with it, and the
+   app asks the user before the orchestrator may restore them. First get the
    orchestrator's own id with `mcp__ccd_session_mgmt__get_session` `"self"`.
    Use the normal worker prompt without a base commit or credentials, and tell
    the worker: "Stand by. Do nothing until the orchestrator
@@ -113,9 +140,20 @@ existing session works in every turn. So:
    verified integration commit, `prepare` and `attach` ownership to the
    standby session's id, then `SendMessage` DISPATCH with the exact base,
    worktree, branch, resources, credentials and dependency evidence. End every
-   DISPATCH with: "When the ticket is done, deferred, blocked, or waiting for
-   the user, `SendMessage` the orchestrator (`to`: `<orchestrator local_… id>`)
-   with the commit, branch, issue state and any blocker, then end your turn."
+   DISPATCH with this block, with the real orchestrator id filled in:
+
+   ```text
+   REPORTING (required): when this ticket is done, deferred, blocked, or
+   waiting for the user, your last action before ending the turn must be one
+   SendMessage call:
+     to: "<orchestrator local_… id>"   (this exact id, not a display name)
+     message, first line: "REPORT #<n>: <DONE|DEFERRED|BLOCKED|WAITING>"
+     then: commit SHA, branch, issue state (readback), check and review
+     receipts, whether claims are released, and the exact blocker if any.
+   If SendMessage fails, retry once, then state the failure in your final
+   message. A turn-end summary alone does not reach the orchestrator.
+   ```
+
    Without that message the orchestrator is never woken.
 3. On every wake, before refilling slots, reconcile: list linked sessions and
    each standby worker that holds a dispatch; a worker that is idle with a
@@ -127,6 +165,16 @@ existing session works in every turn. So:
    batch the next time the user types. Report which tickets are waiting.
 5. On a user-typed turn, top up standby sessions for any new or remaining
    tickets in scope.
+6. Keep every marathon session unarchived until the final report, including
+   workers whose tickets are integrated, since a merge handoff returns to the
+   original worker. An archived session cannot receive `SendMessage`. Tell
+   the user this when you start the standby sessions. If a needed session
+   is archived anyway, restore it with
+   `mcp__ccd_session_mgmt__unarchive_session` (normally no prompt for a
+   session the orchestrator started). If that is refused, keep its dispatch
+   prepared or release it as the ownership contract allows. In a user-typed
+   turn, start a replacement session and attach the dispatch to it; in an
+   automated turn, wait for the next user-typed turn.
 
 ## Finishing
 
