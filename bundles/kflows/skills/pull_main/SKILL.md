@@ -1,10 +1,10 @@
 ---
-name: sync
-description: Pull the latest remote main into local main in the current repository. Use only when the user explicitly invokes /sync or $sync. Do not activate from a natural-language request alone.
+name: pull_main
+description: Pull the latest remote main into local main in the current repository. Use only when the user explicitly invokes /pull_main or $pull_main. Do not activate from a natural-language request alone.
 disable-model-invocation: true
 ---
 
-# Sync
+# Pull main
 
 Bring local `main` up to date with the remote without touching other work.
 

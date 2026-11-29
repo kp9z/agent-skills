@@ -25,8 +25,8 @@
       "path": "skills/merge-to-local-main"
     },
     {
-      "name": "sync",
-      "path": "skills/sync"
+      "name": "pull_main",
+      "path": "skills/pull_main"
     },
     {
       "name": "grill-me",
