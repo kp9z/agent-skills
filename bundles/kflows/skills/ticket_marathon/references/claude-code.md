@@ -13,7 +13,23 @@ Use this mapping when the orchestrator runs in the Claude Code desktop app
 | follow-up to a worker chat | `SendMessage` with `to` set to the worker's `local_…` session id |
 | immediate status snapshot | `mcp__ccd_session_mgmt__list_sessions` with `{"linked": true}` |
 | read a worker transcript | `mcp__ccd_session_mgmt__get_session` or `list_events` |
-| `[$implement](path)` | `/implement` in the worker prompt, plus the absolute path to `implement/SKILL.md` |
+| `[$implement](path)` | The "Load implement" line below, with the absolute path to `implement/SKILL.md` |
+
+### Load implement by path
+
+`implement` sets `disable-model-invocation: true`, so the Skill tool refuses
+it, and a `/implement` inside a `SendMessage` DISPATCH is plain text, not a
+command. Start every worker prompt and every DISPATCH with this line, filled
+in with the resolved absolute path:
+
+```text
+Load implement: Read <absolute path to implement/SKILL.md> now and follow it
+for this ticket. Do not use /implement or the Skill tool for it. Load the
+skills it names (tdd, code-review) with the Skill tool as it says.
+```
+
+Resolve the path once (for example `~/.agents/skills/implement/SKILL.md`
+expanded to an absolute path) and confirm it exists before the first dispatch.
 
 ## Dispatch
 
@@ -30,7 +46,8 @@ automated turns.
      parallel worker sessions and for integrating their branches)
    - `context: "fresh"`, `cwd: <worker worktree path>`, `use_worktree: false`
    - `title: "#<n> <issue title>"`, `name: "t<n>"`
-   - `prompt`: the worker prompt described in SKILL.md step 4
+   - `prompt`: the worker prompt described in SKILL.md step 4, starting with
+     the "Load implement" line instead of `[$implement](path)`
    - `background`: the repository, marathon scope, integration branch and the
      fact that this worker owns only its ticket
    The app may ask the user to trust a new folder once; wait for that instead
@@ -138,8 +155,9 @@ existing session works in every turn. So:
    orchestrator id in the state file.
 2. When a ticket becomes eligible, in any turn: create its worktree at the
    verified integration commit, `prepare` and `attach` ownership to the
-   standby session's id, then `SendMessage` DISPATCH with the exact base,
-   worktree, branch, resources, credentials and dependency evidence. End every
+   standby session's id, then `SendMessage` DISPATCH. Start it with the
+   "Load implement" line, then give the exact base, worktree, branch,
+   resources, credentials and dependency evidence. End every
    DISPATCH with this block, with the real orchestrator id filled in:
 
    ```text
