@@ -43,6 +43,12 @@ automated turns.
 ## Waiting
 
 - Never poll or sleep. After dispatch, end the turn with a short status line.
+- The app's automatic `<side-sessions-event>` reaches only the session that
+  **started** the worker, and only for the worker's first turn or a turn that
+  session's own follow-up began. A DISPATCH sent to a standby worker begins a
+  later turn, so its finish wakes nobody. Standby workers must therefore report
+  by `SendMessage` to the orchestrator (see Standby workers); that message
+  arrives as a new turn and wakes the orchestrator.
 - The app resumes the orchestrator only when **no** worker is still running,
   so a fast worker's slot stays empty until the slower ones finish their turn.
   Prefer worker pairs of similar size, and refill every free slot at once when
@@ -94,19 +100,32 @@ existing session works in every turn. So:
 
 1. In the first user-typed turn, after building the queue, start one session
    per scoped ticket: fill every slot, then add the next tickets in dependency
-   order, up to the whole scope. Use the normal worker prompt without a base
-   commit or credentials, and tell the worker: "Stand by. Do nothing until the
-   orchestrator sends DISPATCH with your base commit, worktree and ownership
-   credentials." Record each standby session id in the state file.
+   order, up to the whole scope. The orchestrator session itself must call
+   `start_session`; standby workers started from any other session (a side
+   chat, a fork) are not linked to the orchestrator. First get the
+   orchestrator's own id with `mcp__ccd_session_mgmt__get_session` `"self"`.
+   Use the normal worker prompt without a base commit or credentials, and tell
+   the worker: "Stand by. Do nothing until the orchestrator
+   (`<orchestrator local_… id>`) sends DISPATCH with your base commit, worktree
+   and ownership credentials." Record each standby session id and the
+   orchestrator id in the state file.
 2. When a ticket becomes eligible, in any turn: create its worktree at the
    verified integration commit, `prepare` and `attach` ownership to the
    standby session's id, then `SendMessage` DISPATCH with the exact base,
-   worktree, branch, resources, credentials and dependency evidence.
-3. Never stop to ask the user to reply "continue". If no standby session is
+   worktree, branch, resources, credentials and dependency evidence. End every
+   DISPATCH with: "When the ticket is done, deferred, blocked, or waiting for
+   the user, `SendMessage` the orchestrator (`to`: `<orchestrator local_… id>`)
+   with the commit, branch, issue state and any blocker, then end your turn."
+   Without that message the orchestrator is never woken.
+3. On every wake, before refilling slots, reconcile: list linked sessions and
+   each standby worker that holds a dispatch; a worker that is idle with a
+   finished commit or a closed issue but sent no report is complete. Verify
+   and integrate it like any other report.
+4. Never stop to ask the user to reply "continue". If no standby session is
    left for an eligible ticket in an automated turn, keep the dispatch
    prepared, keep integrating and dispatching the rest, and start the next
    batch the next time the user types. Report which tickets are waiting.
-4. On a user-typed turn, top up standby sessions for any new or remaining
+5. On a user-typed turn, top up standby sessions for any new or remaining
    tickets in scope.
 
 ## Finishing
