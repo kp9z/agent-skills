@@ -17,6 +17,11 @@ Use this mapping when the orchestrator runs in the Claude Code desktop app
 
 ## Dispatch
 
+Invoking this skill authorizes the orchestrator and its workers, for the whole
+run, to dispatch without asking, post completion comments, and close issues on
+the configured tracker. Prefer standby workers (below) so dispatch works in
+automated turns.
+
 1. Create the worker checkout yourself before `prepare`, so the ownership
    request has its real path:
    `git worktree add -b ticket/<n> <repo>-worktrees/ticket-<n> <verified integration commit>`.
@@ -76,13 +81,33 @@ so pause on purpose instead of running into it.
    The task runs only while the desktop app is open; otherwise at next launch.
 4. **Resume.** When woken, call `get_usage` again. If the window has not reset,
    schedule another wake-up and stop. Otherwise read the state file, reconcile
-   it with the registry, branches and issues as on any resume, and continue.
-   A turn started by the wake-up cannot start new sessions, so run new
-   tickets as background subagents (`Agent` with `run_in_background: true`)
-   working in their pre-created worktrees, with the same worker prompt. Use
-   `worker: {chatId: "subagent:<agent id>", hostId: "local"}` for ownership.
-   Existing worker sessions still get follow-ups through `SendMessage`. When
-   the user replies in the orchestrator session, go back to worker sessions.
+   it with the registry, branches and issues as on any resume, and continue by
+   sending DISPATCH to standby workers (see below). The wake-up turn needs no
+   new sessions.
+
+## Standby workers (automated turns cannot start sessions)
+
+The app refuses `start_session` in any turn the user did not type (worker
+reports, cross-session messages, scheduled wake-ups), and auto mode may block
+a background `Agent` worker that posts to the tracker. `SendMessage` to an
+existing session works in every turn. So:
+
+1. In the first user-typed turn, after building the queue, start one session
+   per scoped ticket: fill every slot, then add the next tickets in dependency
+   order, up to the whole scope. Use the normal worker prompt without a base
+   commit or credentials, and tell the worker: "Stand by. Do nothing until the
+   orchestrator sends DISPATCH with your base commit, worktree and ownership
+   credentials." Record each standby session id in the state file.
+2. When a ticket becomes eligible, in any turn: create its worktree at the
+   verified integration commit, `prepare` and `attach` ownership to the
+   standby session's id, then `SendMessage` DISPATCH with the exact base,
+   worktree, branch, resources, credentials and dependency evidence.
+3. Never stop to ask the user to reply "continue". If no standby session is
+   left for an eligible ticket in an automated turn, keep the dispatch
+   prepared, keep integrating and dispatching the rest, and start the next
+   batch the next time the user types. Report which tickets are waiting.
+4. On a user-typed turn, top up standby sessions for any new or remaining
+   tickets in scope.
 
 ## Finishing
 
