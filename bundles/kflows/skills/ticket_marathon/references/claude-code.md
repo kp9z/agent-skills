@@ -99,9 +99,11 @@ so pause on purpose instead of running into it.
 3. **Arm the wake-up in this session.** Never wait for the user to type
    "continue". Take `resetsAt` of the window that triggered the pause, then:
    - **Timer (primary).** Run a `Bash` command with `run_in_background: true`
-     that sleeps until five minutes after `resetsAt` and then prints
-     `ticket_marathon quota reset`. For example:
-     `sleep $(( $(date -j -u -f %Y-%m-%dT%H:%M:%S <resetsAt without Z or ms> +%s) + 300 - $(date +%s) )); echo ticket_marathon quota reset`.
+     that waits until five minutes after `resetsAt` by polling the wall
+     clock, then prints `ticket_marathon quota reset`:
+     `T=$(( $(date -j -u -f %Y-%m-%dT%H:%M:%S <resetsAt without Z or ms> +%s) + 300 )); while [ $(date +%s) -lt $T ]; do sleep 60; done; echo ticket_marathon quota reset`.
+     Never use one long `sleep $((T - now))`: macOS `sleep` counts only
+     awake time, so it fires hours late after the Mac sleeps overnight.
      When it exits, the app resumes **this** orchestrator session.
    - **Scheduled task (backup).** Create a one-time task with
      `mcp__scheduled-tasks__create_scheduled_task`, with `fireAt` ten minutes
@@ -121,6 +123,10 @@ so pause on purpose instead of running into it.
      name. If the call fails, retry once, then reply with the error. Do
      nothing else: no other tools, no repository work.
      ```
+
+     The task keeps Auto mode only when it is created in a turn the user
+     typed; otherwise it starts in the default mode and may stop for
+     approval. Tell the user, so they can set its mode in the app.
 
    Then end the turn, reporting the pause, the state file, completed tickets
    and the wake-up time in the user's local time. Both wake-ups need the Mac
