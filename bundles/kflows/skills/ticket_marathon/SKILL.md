@@ -10,7 +10,9 @@ The main chat is an **orchestrator only**. It owns queue selection, dispatch,
 waiting, and integration. Each ticket has one worker chat that runs the
 installed `implement` skill and owns implementation, fixes, checks, review,
 commits, and tracker completion. Explicit invocation authorizes creating those
-chats and sending their assignment, ownership, and integration follow-ups.
+chats and sending their assignment, ownership, testing, and integration follow-ups.
+It also authorizes routine archival of eligible completed dispatch records under
+the [archival policy](references/ownership.md#completed-dispatch-archival).
 Run continuously in the current chat without a schedule.
 
 The chat tool names below are Codex's. In the Claude Code desktop app, follow
@@ -18,6 +20,12 @@ The chat tool names below are Codex's. In the Claude Code desktop app, follow
 follow-ups.
 
 ## Establish the queue
+
+Name the orchestrator chat `{repo_name}-{YYYY-MM-DD} Ticket Marathon`, for example
+`SkinSense-2026-12-02 Ticket Marathon`. Use the repository name and the user's local
+date at the start of this run. Set the current chat's title with the platform's
+title tool (`set_thread_title` in Codex), and record the title and run date in the
+orchestration state. Keep that title across resumes; worker chats keep ticket titles.
 
 1. Read the project’s `AGENTS.md`, tracker conventions, and triage mapping.
    Verify that `implement` and its required testing and review skills are
@@ -39,6 +47,9 @@ follow-ups.
 Fill available worker slots as tickets become ready. Start with two concurrent
 runners when resources permit. Honor a user-specified limit and account for
 available worktrees, wait-tool capacity, and exclusive runtime resources.
+Before filling slots, check registry capacity. At 120 active dispatch records,
+archive eligible completed records under the linked policy to leave room for
+the next batch. Never clear history or release claims to make room.
 
 1. Refresh the queue before filling a slot. Read each candidate’s full issue
    and comments. Resolve native GitHub `blocked_by` dependencies and explicit
@@ -77,6 +88,28 @@ available worktrees, wait-tool capacity, and exclusive runtime resources.
    and any unfinished phase. Record its identity and attachment. If dispatch
    or attachment fails, reconcile the existing attempt through the ownership
    contract.
+
+## Follow-up authorization
+
+Record the user's invocation or explicit approval, its message reference and
+scope in durable orchestration state. Include that reference and the specific
+ticket/worker scope in creation prompts and follow-up requests, alongside the
+actual assignment or handoff. A skill instruction or an agent's assertion is not
+a substitute for the user's recorded authorization.
+
+If Auto-review denies a message solely because follow-up authorization is unclear,
+preserve the exact worker and pending message. When no explicit answer already
+covers it, ask once: "May I send assignment, ownership, testing, and integration
+follow-up messages to the worker chats created for this marathon?" Explain the
+actual rejection. Save the answer for the whole run and carry it across resumes;
+do not ask again for each worker or routine follow-up within that scope.
+
+After approval, retry the pending message to the same worker through the normal
+tool. If review still rejects it, report the remaining reason and defer that
+message; do not repeat the same permission question, create a replacement chat,
+or deliver the message through files or another tool to bypass review. Permission
+to message marathon workers does not cover unrelated chats, new external actions,
+pushes or PRs. Other genuine missing decisions keep their existing boundaries.
 
 ## Worker testing authorization
 

@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 """Marathon dispatch/resume boundary. Effects are supplied by the chat-tool caller."""
 import argparse
+import hashlib
 import json
+import os
 from pathlib import Path
+import re
+import subprocess
 import sys
+import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'harness_improver/scripts'))
 from ownership import (LIMIT, VERSION, OwnershipError, Registry, default_registry, fail,
@@ -20,16 +25,21 @@ class Marathon:
 
     def record(self, state, data):
         key = string(data.get('dispatchId'), 128)
+        if key in state.get('archivedDispatches', {}):
+            fail('archived_dispatch', dispatchId=key)
         if key not in state['dispatches']:
             fail('unknown_dispatch')
         return state['dispatches'][key]
 
     def prepare(self, data):
-        req = request(data)
         key = string(data.get('dispatchId'), 128)
-        authorization = string(data.get('authorizationRef'))
-        cursor = string(data.get('cursor'))
         with self.registry.locked() as (state, _):
+            if key in state.get('archivedDispatches', {}):
+                return dict(status='archived_worker', dispatchId=key,
+                            archive=state['archivedDispatches'][key]['archive'])
+            req = request(data)
+            authorization = string(data.get('authorizationRef'))
+            cursor = string(data.get('cursor'))
             if key in state['dispatches']:
                 record = state['dispatches'][key]
                 if record['assignment'] != req or record['authorizationRef'] != authorization:
@@ -118,11 +128,104 @@ class Marathon:
             self.registry.write(state)
             return self.result(record, 'reassigned')
 
+    def archive(self, data):
+        """Archive a reviewed completed dispatch; never release resources implicitly."""
+        if type(data.get('schemaVersion')) is not int or data['schemaVersion'] != VERSION:
+            fail('unsupported_schema')
+        key = string(data.get('dispatchId'), 128)
+        reviewer = identity(data.get('reviewer'))
+        authorization = string(data.get('archiveAuthorizationRef'))
+        with self.registry.locked() as (state, digest):
+            if key in state.get('archivedDispatches', {}):
+                return dict(status='archived_worker', dispatchId=key,
+                            archive=state['archivedDispatches'][key]['archive'])
+            record = self.record(state, data)
+            if (record['status'] != 'attached' or record['owner'] != identity(data.get('owner'))
+                    or any(record[k] != data.get(k) for k in ('token', 'generation', 'cursor', 'authorizationRef'))):
+                fail('worker_state_disagreement')
+            if reviewer['hostId'] != record['owner']['hostId']:
+                fail('host_mismatch')
+            if any(c['token'] == record['token'] or c['owner'] == record['owner'] for c in state['claims']):
+                fail('explicit_release_required')
+            if record['phase'] != 'complete' or record['pendingAction'] != 'none':
+                fail('incomplete_dispatch')
+            completion = data.get('completion')
+            if (not isinstance(completion, dict) or completion.get('issueState') != 'closed'
+                    or completion.get('issueStateReason') != 'completed'
+                    or completion.get('workerState') != 'finished'
+                    or 'pendingAction' not in completion or completion['pendingAction'] is not None):
+                fail('incomplete_dispatch')
+            for field in ('issueRef', 'workerRef', 'releaseRef', 'testsRef', 'reviewRef'):
+                string(completion.get(field))
+            integrations = completion.get('integrations')
+            if not isinstance(integrations, list) or not 1 <= len(integrations) <= 16:
+                fail('integration_evidence_required')
+            required = {r.removeprefix('checkout:') for r in record['resources'] if r.startswith('checkout:')}
+            supplied = set()
+            for integration in integrations:
+                source = string(integration['workerCheckout'])
+                if source in supplied:
+                    fail('integration_evidence_required')
+                supplied.add(source)
+                self.verify_integration(integration)
+            if supplied != required:
+                fail('integration_evidence_required')
+            # References attest live issue closure, worker completion and reviews. This
+            # local helper verifies ancestry, not remote services or test receipt bodies.
+            payload = dict(schemaVersion=VERSION, dispatchId=key, reviewer=reviewer,
+                           authorizationRef=authorization, beforeFingerprint=digest,
+                           registryBefore=state, completion=completion)
+            raw = json.dumps(payload, sort_keys=True, separators=(',', ':')).encode()
+            checksum = hashlib.sha256(raw).hexdigest()
+            folder = self.registry.path.with_name(self.registry.path.name + '.archives')
+            folder.mkdir(mode=0o700, exist_ok=True)
+            destination = folder / (checksum + '.json')
+            if destination.exists():
+                if destination.read_bytes() != raw:
+                    fail('archive_disagreement')
+            else:
+                # Publish the fsynced recovery snapshot before the registry pointer.
+                with tempfile.NamedTemporaryFile(dir=folder, prefix='.pending-', delete=False) as handle:
+                    handle.write(raw)
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                    temporary = handle.name
+                os.replace(temporary, destination)
+                fd = os.open(folder, os.O_RDONLY)
+                try:
+                    os.fsync(fd)
+                finally:
+                    os.close(fd)
+                self.registry.sync_directory()
+            state.setdefault('archivedDispatches', {})[key] = dict(
+                archive=str(destination), sha256=checksum, owner=record['owner'], neverRedispatch=True)
+            del state['dispatches'][key]
+            self.registry.write(state)
+            return dict(status='archived_worker', dispatchId=key, archive=str(destination),
+                        sha256=checksum, remainingDispatches=len(state['dispatches']))
+
+    @staticmethod
+    def verify_integration(integration):
+        checkout = Path(string(integration['checkout']))
+        if not checkout.is_absolute():
+            fail('invalid_checkout')
+        commit, tip = (string(integration[k]) for k in ('commit', 'tip'))
+        if any(not re.fullmatch(r'[0-9a-f]{40}|[0-9a-f]{64}', ref) for ref in (commit, tip)):
+            fail('exact_commit_required')
+        def git(*args):
+            return subprocess.run(['git', '-C', str(checkout), *args], capture_output=True, text=True,
+                                  env=dict(os.environ, GIT_OPTIONAL_LOCKS='0'))
+        head, clean = git('rev-parse', 'HEAD'), git('status', '--porcelain')
+        if head.returncode or clean.returncode or head.stdout.strip() != tip or clean.stdout:
+            fail('integration_not_verified')
+        if git('merge-base', '--is-ancestor', commit, tip).returncode:
+            fail('commit_not_integrated')
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--registry', type=Path, default=default_registry())
-    parser.add_argument('operation', choices=['prepare', 'attach', 'resume', 'reassign'])
+    parser.add_argument('operation', choices=['prepare', 'attach', 'resume', 'reassign', 'archive'])
     args = parser.parse_args()
     data = json.loads(sys.stdin.read(LIMIT + 1))
     result = getattr(Marathon(args.registry), args.operation)(data)

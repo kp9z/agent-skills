@@ -132,6 +132,24 @@ class Registry:
         claims, dispatches = state['claims'], state['dispatches']
         if not isinstance(claims, list) or len(claims) > 32 or not isinstance(dispatches, dict) or len(dispatches) > 128:
             fail('corrupt_state')
+        archived = state.get('archivedDispatches', {})
+        if not isinstance(archived, dict) or set(archived) & set(dispatches):
+            fail('corrupt_state')
+        for key, marker in archived.items():
+            string(key, 128)
+            if not isinstance(marker, dict) or marker.get('neverRedispatch') is not True:
+                fail('corrupt_state')
+            if not Path(string(marker.get('archive'))).is_absolute():
+                fail('corrupt_state')
+            if 'record' in marker:
+                # Preserve the full-record markers from reviewed manual archival.
+                if not isinstance(marker['record'], dict) or marker['record'].get('status') != 'attached':
+                    fail('corrupt_state')
+                identity(marker['record'].get('owner'))
+            else:
+                identity(marker.get('owner'))
+                if not re.fullmatch(r'[0-9a-f]{64}', string(marker.get('sha256'))):
+                    fail('corrupt_state')
         seen = set()
         for claim in claims:
             # Validate structure without resolving paths: a removed checkout never releases its claims.

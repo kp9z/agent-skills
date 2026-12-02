@@ -9,7 +9,7 @@ resources. No new scheduler or automation is introduced.
 ## Dispatch
 
 Use `python3 ~/.agents/skills/ticket_marathon/scripts/runner.py --registry PATH
-prepare|attach|resume|reassign` with a bounded JSON request on stdin. Errors return
+prepare|attach|resume|reassign|archive` with a bounded JSON request on stdin. Errors return
 exit 2 with a recoverable JSON reason; keep the current worker and unfinished phase.
 The Python `Marathon(path).dispatch(request, create_worker)` performs the same
 prepare/create/attach sequence with a supplied chat-tool boundary. It never calls
@@ -25,6 +25,9 @@ a chat service itself. Do not use bare `create_thread` before preparing ownershi
 2. Call `prepare`. Only `status: prepared` authorizes the *single* chat creation
    attempt for this dispatch. It reserves the whole group and persists intent.
    `existing_worker` means follow the stored actual worker identity/cursor.
+   `archived_worker` means this dispatch finished and its permanent marker forbids
+   another creation, even if its old checkout no longer exists. Use its archive
+   for history; new work needs a genuinely new ticket/dispatch assignment.
    `pending_dispatch` means creation may already have happened: inspect the exact
    attempt/returned chat, then attach it; never create a replacement. A group
    conflict leaves no new claims and requires isolation or explicit handoff.
@@ -84,6 +87,87 @@ checkout/branch, phase/pending action and authorization reference on continuatio
 Request-budget references point to existing authoritative receipts, never to a new
 counter. Reconciliation disagreements stop affected work; no automatic live retry
 or acceptance inference from chat status is allowed.
+
+## Completed-dispatch archival
+
+Archival is routine housekeeping authorized by invoking this skill. At 120 active
+dispatch records, review completed candidates before filling worker slots and
+archive enough eligible records to leave room for the next batch. If none qualify,
+report the exact blocker and retain the registry. The 32-claim and 1 MiB limits
+still apply; archival cannot release claims or solve every capacity condition.
+
+An eligible record has all of these independently verified facts:
+
+- The live issue is closed **as completed**, with its completion comment preserved.
+- The exact tested and reviewed commits are ancestors of the verified integration
+  tips in every assigned repository.
+- The original worker has finished, with no pending operation, decision or approval.
+- Every resource claim for that worker was explicitly released after preservation
+  and integration. A partial release is insufficient.
+- Worker identity, current cursor, commit identities, test/review receipts and
+  closure/release evidence are saved outside any checkout slated for cleanup.
+
+Never infer eligibility from age, idle status, a missing process or absent claims
+alone. Active, blocked, deferred, ambiguous and partially integrated work remains
+unarchived. Do not archive another orchestrator's records without reconciling its
+completion and handoff evidence. Recheck these facts immediately before `archive`.
+After verified integration and before the final explicit release, record
+`phase: "complete"`, `pendingAction: "none"` through the worker's normal `resume`
+operation. Archival requires that terminal state as well as the completion
+attestation. Older released records without terminal metadata need reviewed
+reconciliation; do not reacquire resources merely to make them archiveable.
+
+Pass `archive` the current dispatch identity/credentials and a bounded completion
+attestation, for example:
+
+```json
+{
+  "schemaVersion": 1,
+  "dispatchId": "run:139",
+  "owner": {"chatId": "original-worker", "hostId": "local"},
+  "token": "CURRENT-TOKEN", "generation": 12, "cursor": "CURRENT-CURSOR",
+  "authorizationRef": "chat://original-testing-authorization",
+  "reviewer": {"chatId": "orchestrator", "hostId": "local"},
+  "archiveAuthorizationRef": "chat://user-marathon-invocation",
+  "completion": {
+    "issueState": "closed", "issueStateReason": "completed",
+    "issueRef": "https://github.com/owner/repo/issues/139#issuecomment-123",
+    "workerState": "finished", "pendingAction": null,
+    "workerRef": "file:///durable/worker-completion.json",
+    "releaseRef": "file:///durable/explicit-release.json",
+    "testsRef": "file:///durable/tests.json",
+    "reviewRef": "file:///durable/reviews.json",
+    "integrations": [{
+      "workerCheckout": "/absolute/assigned-checkout",
+      "checkout": "/absolute/integration-checkout",
+      "commit": "EXACT-VERIFIED-COMMIT-SHA",
+      "tip": "EXACT-VERIFIED-INTEGRATION-SHA"
+    }]
+  }
+}
+```
+
+Use one integration entry for each canonical `checkout:` resource in the saved
+dispatch. The old worker checkout may have been removed; its integration checkout
+must exist, be clean, and still have the supplied exact tip checked out. The helper
+checks identity/cursor, absent claims and Git ancestry under the registry lock.
+Issue, worker, tests and review references are supplied attestations: the helper
+does not contact the tracker/chat service or validate those receipt bodies. The
+orchestrator must inspect them, not manufacture success from chat status.
+
+Before changing the active record, the helper atomically publishes a private,
+fsynced full registry snapshot and completion attestation under
+`<registry>.archives/<sha256>.json`. The registry then replaces that dispatch with
+a compact permanent `archivedDispatches` marker pointing to the hashed archive.
+Generation and every live claim remain unchanged. `prepare` and `dispatch` check
+both active and archived IDs; an archived ID can never create another worker.
+The earlier full-record markers from reviewed manual archival are also honored.
+
+Retrying a completed archive returns its marker. If interrupted before registry
+publication, retain the archive and use the existing pending-write reconciliation
+procedure; never delete a marker or reset the registry. Retain archives and their
+referenced receipts permanently. This operation does not remove chats, worktrees,
+branches or evidence, and does not authorize those separate cleanups.
 
 ## Disposable demonstration
 

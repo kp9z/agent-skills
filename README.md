@@ -89,6 +89,9 @@ configuration, label mapping, and domain rules. The iOS bundle stays project-loc
 - `ticket_marathon` runs dependency-ready tickets in parallel from one
   orchestrator chat in Codex or the Claude Code desktop app. It runs tickets
   with foreseeable conflicts one at a time.
+  Orchestrator titles include the repository and run date. Worker follow-up
+  authorization persists across resumes. Completed dispatches can be archived
+  with durable evidence and permanent duplicate-worker protection.
   Each worker gets an isolated worktree and exclusive runtime resources. The
   orchestrator integrates verified results one at a time. When a merge conflicts, the
   original ticket chat resolves it with both tickets’ requirements and checks.

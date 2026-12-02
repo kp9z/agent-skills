@@ -57,8 +57,15 @@ the same grant. Different metadata or a partial overlap is a conflict; an entire
 group succeeds or leaves no new claims. Conflicts disclose only resource, worker
 identity and generation. Requests carry at most 16 resources and 8 references of
 512 characters per reference list. The registry holds at most 32 active groups and
-128 durable dispatch identities and is capped at 1 MiB. At capacity, stop for
-reviewed archival/migration; no automatic pruning of dispatch history is safe.
+128 active dispatch records and is capped at 1 MiB. Completed records can move
+through the [marathon archival policy](../../ticket_marathon/references/ownership.md#completed-dispatch-archival)
+to durable snapshots with permanent `archivedDispatches` markers. Markers retain
+duplicate-dispatch protection and count toward the byte limit, not the active
+dispatch limit. The optional marker field preserves schema-1 readers/writers;
+use the updated marathon runner for every dispatch so archived IDs are honored.
+If no record qualifies or the byte/claim limit is reached, stop for reviewed
+reconciliation/migration. Never prune history, switch registries or infer releases
+to make room.
 Raw transcripts, credentials, token counts or receipt bodies do not belong here.
 
 `release` adds the returned `token` and `generation` to the request. Only that
