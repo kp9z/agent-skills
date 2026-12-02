@@ -119,8 +119,13 @@ configuration, label mapping, and domain rules. The iOS bundle stays project-loc
   rebasing, or switching the current branch, and stops on divergence. It runs
   only as `/pull_main` or `$pull_main`.
 
+- `clean_up_chat` removes finished Git worktrees and archives finished Claude
+  Code chats for the current project. It keeps anything active, uncommitted, or
+  tied to an open issue or PR, asks one scope question first, and never deletes
+  branches. It runs only as `/clean_up_chat` or `$clean_up_chat`.
+
 The underscore spellings of `to_ticket_yolo`, `ticket_marathon`,
-`harness_improver`, and `sync_skills` preserve their requested invocation names.
+`harness_improver`, `sync_skills`, and `clean_up_chat` preserve their requested invocation names.
 
 ### Misc
 

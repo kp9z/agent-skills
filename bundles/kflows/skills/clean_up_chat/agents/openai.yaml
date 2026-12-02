@@ -1,0 +1,7 @@
+interface:
+  display_name: "Clean Up Chat"
+  short_description: "Remove finished worktrees and archive finished chats"
+  default_prompt: "Use $clean_up_chat to remove finished worktrees and archive finished chats for this project."
+
+policy:
+  allow_implicit_invocation: false

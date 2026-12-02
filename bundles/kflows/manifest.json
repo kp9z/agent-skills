@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "name": "kflows",
   "type": "skill-bundle",
-  "version": "2.7.1",
+  "version": "2.8.0",
   "skills": [
     {
       "name": "to_ticket_yolo",
@@ -27,6 +27,10 @@
     {
       "name": "pull_main",
       "path": "skills/pull_main"
+    },
+    {
+      "name": "clean_up_chat",
+      "path": "skills/clean_up_chat"
     },
     {
       "name": "grill-me",
