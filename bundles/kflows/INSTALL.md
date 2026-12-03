@@ -47,6 +47,7 @@ it with upstream files would discard the kFlows setup and triage customizations.
    invocation policy.
    `clean_up_chat` needs Git and authenticated `gh` to check issue and PR state,
    plus the Claude Code desktop app's session tools to list and archive chats.
+   Its simulator check uses `xcrun simctl` and is skipped where unavailable.
    Preserve its explicit-only invocation policy.
 8. `sync_skills` needs read access to installed skills and authenticated push
    access to `kp9z/agent-skills`. Preserve its explicit-only invocation policy.

@@ -1,15 +1,16 @@
 ---
 name: clean_up_chat
-description: Remove finished Git worktrees and archive finished Claude Code chats for the current project, keeping anything active or holding unshipped work. Use only when the user explicitly invokes /clean_up_chat or $clean_up_chat.
+description: Remove finished Git worktrees and archive finished Claude Code chats for the current project, and shut down iOS simulators left booted, keeping anything active or holding unshipped work. Use only when the user explicitly invokes /clean_up_chat or $clean_up_chat.
 disable-model-invocation: true
 ---
 
-# Clean up chats and worktrees
+# Clean up chats, worktrees and simulators
 
 Run only on explicit `/clean_up_chat` or `$clean_up_chat`. This authorizes the
-inventory and a single scope question. Removal and archiving start only after the
-user answers that question. Never delete branches, never `git worktree remove
---force`, never delete sessions (archive only, since archiving can be undone).
+inventory and a single scope prompt. Removal, archiving and simulator shutdown
+start only after the user answers it. Never delete branches, never
+`git worktree remove --force`, never delete sessions (archive only, since
+archiving can be undone), never erase or delete simulators (shut down only).
 
 ## 1. Inventory
 
@@ -27,6 +28,10 @@ row). Gather all of these in parallel:
   issue or PR number from the branch name (`ticket/302`, `issue-404`) or from its
   last commit subject (`(#302)`), and check it with `gh issue view` /
   `gh pr view`. Also list open PRs (`gh pr list --state open`).
+- **Booted simulators**: `xcrun simctl list devices booted` (skip if `xcrun`
+  is unavailable). They are machine-wide, survive quitting Xcode, and drain the
+  battery when left on after a workflow. Record each name and UDID, and check
+  for a running build or test (`pgrep -fl 'xcodebuild|xctest'`).
 
 ## 2. Classify
 
@@ -47,6 +52,11 @@ chats (old marathon or quota-reset runs, ticket sub-sessions, Q&A chats, chats
 whose PR merged). A chat whose state is `needs_input` or `unread` but is days
 old and finished still counts as finished.
 
+A booted simulator is **in use** when a running build or test targets it, or a
+chat that is `working` or active in the last ~2 hours is using it. Every other
+booted simulator is idle, whichever project it belongs to. If a build or test
+is running and its simulator can't be told, treat all as in use.
+
 ## 3. Ask once
 
 Ask one `AskUserQuestion` that stands on its own. It gives the counts, names
@@ -58,6 +68,10 @@ chats to archive:
 2. **Everything idle**: also idle chats in other projects, still excluding any
    with an open PR or unfinished work.
 3. **Worktrees only**: archive only the chats tied to removed worktrees.
+
+When any simulator is booted, add a second question to the same call: name the
+idle and in-use ones, and offer **Shut down idle ones (Recommended)** or
+**Leave them booted**. With no chats or worktrees to clean, ask only this one.
 
 ## 4. Act
 
@@ -74,9 +88,12 @@ chats to archive:
 3. Remove a parent folder of the ticket worktrees only if it is now empty
    (`rmdir`). If it still holds build or test output, leave it and offer to
    delete it in the report.
+4. If chosen, run `xcrun simctl shutdown <udid>` for each idle simulator (not
+   `shutdown all` while any is in use), then list booted devices again.
 
 ## 5. Report
 
-Report how many chats you archived and worktrees you removed. List what remains
-and why each was kept, and say branches were left alone. Mention any leftover
-non-worktree folders and offer to delete them.
+Report how many chats you archived, worktrees you removed and simulators you
+shut down. Always state the simulator check, even when none were booted. List
+what remains and why each was kept, and say branches were left alone. Mention
+any leftover non-worktree folders and offer to delete them.
