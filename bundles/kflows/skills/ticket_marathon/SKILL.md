@@ -19,6 +19,17 @@ The chat tool names below are Codex's. In the Claude Code desktop app, follow
 [the Claude Code mapping](references/claude-code.md) for dispatch, waiting, quota pauses and
 follow-ups.
 
+## Arguments
+
+- `plan`: follow [batch planning](references/planning.md) instead of the
+  sections below.
+- `list`: follow [listing batches](references/planning.md#list-batches) instead
+  of the sections below.
+- `batch:<id>`: the scope is open tickets carrying both that label and
+  `ready-for-agent`, with the usual exclusions. Append `<id>` to the chat title.
+  If no open issue carries the label, report that, list the existing batch labels
+  and stop.
+
 ## Establish the queue
 
 Name the orchestrator chat `{repo_name}-{YYYY-MM-DD} Ticket Marathon`, for example
