@@ -104,6 +104,10 @@ configuration, label mapping, and domain rules. The iOS bundle stays project-loc
   Claude Code desktop sessions (see its `references/claude-code.md`), and runs
   only through explicit `$ticket_marathon` or `/ticket_marathon` invocation.
 
+- `create_mockup` builds a quick private HTML mockup with 2–3 variants (always
+  including today's behaviour) from the project's design reference and real data,
+  so a UI idea is agreed before any code.
+
 - `harness_improver` investigates the current chat and related workers for recurring
   workflow blockers, then proposes reusable harness fixes with evidence and quality
   checks. It includes issue read/write, bounded history and test-result helpers,
