@@ -86,23 +86,23 @@ configuration, label mapping, and domain rules. The iOS bundle stays project-loc
   tracker configuration, and runs only when explicitly invoked as
   `$to_ticket_yolo` or `/to_ticket_yolo`.
 
-- `ticket_marathon` runs dependency-ready tickets in parallel from one
-  orchestrator chat in Codex, the Claude Code desktop app, or Antigravity. It runs tickets
-  with foreseeable conflicts one at a time.
+- `ticket_marathon` runs dependency-ready tickets one at a time from one
+  orchestrator chat in Codex (`references/codex.md`), the Claude Code desktop
+  app (`references/claude-code.md`), or Antigravity (`references/antigravity.md`).
   Orchestrator titles include the repository and run date. Worker follow-up
   authorization persists across resumes. Completed dispatches can be archived
   with durable evidence and permanent duplicate-worker protection.
   `plan` proposes ticket batches and applies approved `batch:<id>` labels,
   `list` shows them, and `batch:<id>` limits a run to one batch.
   Each worker gets an isolated worktree and exclusive runtime resources. The
-  orchestrator integrates verified results one at a time. When a merge conflicts, the
-  original ticket chat resolves it with both tickets’ requirements and checks.
+  orchestrator integrates verified results one at a time; when a resumed
+  deferred worker diverges or conflicts, the original ticket chat resolves it
+  with both tickets’ requirements and checks.
   The marathon rechecks the full live queue before finishing and continues in
   the current chat when newly eligible tickets appear within the selected scope.
-  In Claude Code it pauses near plan usage limits and resumes after the reset.
-  It requires project tracker configuration and Codex app chat tools, Claude
-  Code desktop sessions (`references/claude-code.md`), or Antigravity
-  subagents (`references/antigravity.md`), and runs only through explicit
+  In Claude Code it pauses near plan usage limits (`references/claude-code-quota.md`)
+  and resumes after the reset.
+  It requires project tracker configuration and runs only through explicit
   `$ticket_marathon` or `/ticket_marathon` invocation.
 
 - `create_mockup` builds a quick private HTML mockup with 2–3 variants (always

@@ -1,21 +1,21 @@
 # Running in Antigravity
 
-Use this mapping when the orchestrator runs in Antigravity instead of Codex.
-Every other marathon rule, including the [ownership contract](ownership.md),
-applies unchanged.
+Use this mapping when the orchestrator runs in Antigravity. Every other
+marathon rule, including the [ownership contract](ownership.md), applies
+unchanged.
 
 ## Tool mapping
 
-| Codex | Antigravity |
+| Operation | Antigravity |
 |---|---|
-| `set_thread_title` | `conversations` skill (`ConversationService/UpdateConversation` on `$ANTIGRAVITY_CONVERSATION_ID` with `annotations.title`) |
-| `list_projects`, `create_thread` | `invoke_subagent` (`TypeName: "self"`, `Workspace: "inherit"`) |
-| `wait_threads` | None. End the turn; Antigravity wakes the orchestrator when any subagent replies |
-| follow-up to a worker chat | `send_message` with `Recipient` set to the worker's `conversationId` |
-| immediate status snapshot | `manage_subagents` with `Action: "list"` |
-| read a worker transcript | `read_file` on `<appDataDir>/brain/<conversationId>/.system_generated/logs/transcript.jsonl` |
-| worker chat link | `[#<n> <title>](conversation://<conversationId>)` |
-| `[$implement](path)` | The "Load implement" line below, with the absolute path to `implement/SKILL.md` |
+| Set orchestrator chat title | `conversations` skill (`ConversationService/UpdateConversation` on `$ANTIGRAVITY_CONVERSATION_ID` with `annotations.title`) |
+| Create a worker chat | `invoke_subagent` (`TypeName: "self"`, `Workspace: "inherit"`) |
+| Wait for workers | None. End the turn; Antigravity wakes the orchestrator when any subagent replies |
+| Follow-up to a worker chat | `send_message` with `Recipient` set to the worker's `conversationId` |
+| Immediate status snapshot | `manage_subagents` with `Action: "list"` |
+| Read a worker transcript | `read_file` on `<appDataDir>/brain/<conversationId>/.system_generated/logs/transcript.jsonl` |
+| Worker chat link | `[#<n> <title>](conversation://<conversationId>)` |
+| Invoke `implement` | The "Load implement" line below, with the absolute path to `implement/SKILL.md` |
 
 Use `invoke_subagent` + `send_message` for workers rather than
 `ConversationService/CreateConversation`. Top-level conversations created via
@@ -47,11 +47,10 @@ Confirm the resolved path exists before the first dispatch.
    - `TypeName: "self"`
    - `Role`: `"Ticket #<n> Worker"` (distinct 2–5 word role)
    - `Workspace`: `"inherit"`
-   - `Prompt`: the worker prompt described in `SKILL.md` step 4, starting with
-     the "Load implement" line. Specify the assigned worktree path explicitly
-     and instruct the worker to run all edits, builds, and commits inside that
-     worktree (leaving the integration worktree untouched) and to wait for
-     attached ownership credentials before file or device operations.
+   - `Prompt`: the [worker prompt](worker-prompt.md), starting with the "Load
+     implement" line. Specify the assigned worktree path explicitly and
+     instruct the worker to run all edits, builds, and commits inside that
+     worktree (leaving the integration worktree untouched).
 3. For `attach`, use `worker: {chatId: <conversationId>, hostId: "local"}`.
    Antigravity subagents have no cursors; use `not-created` before the first
    report and `report-<k>` after the worker's k-th report, comparing against
@@ -62,8 +61,9 @@ Confirm the resolved path exists before the first dispatch.
 ## Waiting, blockers, and handoffs
 
 - End the turn with no further tool calls to wait. Antigravity resumes the
-  orchestrator reactively as each subagent sends a message, so integrate
-  verified results and refill free slots immediately as workers finish.
+  orchestrator reactively when the active subagent sends a message, so
+  integrate its verified result and dispatch the next eligible ticket as soon
+  as it finishes.
 - Use `manage_subagents` (`Action: "list"`) only for a user status request or
   recovery check, never in a polling loop.
 - Keep completed and deferred subagents alive until the marathon finishes so
@@ -84,7 +84,6 @@ Confirm the resolved path exists before the first dispatch.
 
 ## Finishing
 
-Workers commit locally on `ticket/<n>`. Push or open pull requests only with
-separate user authorization. After all verified commits are integrated and no
-deferred work or merge handoff remains, clean up idle worker subagents with
-`manage_subagents` (`Action: "kill_all"`).
+After all verified commits are integrated and no deferred work or merge handoff
+remains, clean up idle worker subagents with `manage_subagents`
+(`Action: "kill_all"`).

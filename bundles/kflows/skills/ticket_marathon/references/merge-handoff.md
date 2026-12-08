@@ -1,4 +1,13 @@
-# Merge handoff
+# Divergent merges and conflict handoff
+
+## Clean divergent merge
+
+When a preview merges cleanly without fast-forward (for example, a resumed
+deferred worker), inspect automatically combined code where the two changes
+interact, confirm the merged tree matches the preview, and run the project's
+required checks for the combined result before landing.
+
+## Conflict handoff
 
 When Git reports a conflict, prepare an isolated worktree and branch at the
 exact integration tip. Preserve the worker’s tested commit and use the
