@@ -93,7 +93,8 @@ configuration, label mapping, and domain rules. The iOS bundle stays project-loc
   authorization persists across resumes. Completed dispatches can be archived
   with durable evidence and permanent duplicate-worker protection.
   `plan` proposes ticket batches and applies approved `batch:<id>` labels,
-  `list` shows them, and `batch:<id>` limits a run to one batch.
+  `list` shows them, `report` summarizes shipped features and new behaviors
+  from the current run, and `batch:<id>` limits a run to one batch.
   Each worker gets an isolated worktree and exclusive runtime resources. The
   orchestrator integrates verified results one at a time; when a resumed
   deferred worker diverges or conflicts, the original ticket chat resolves it

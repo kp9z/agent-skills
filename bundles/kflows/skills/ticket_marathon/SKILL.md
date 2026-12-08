@@ -32,6 +32,7 @@ and lifecycle:
 - `plan`: follow [batch planning](references/planning.md) instead of below.
 - `list`: follow [listing batches](references/planning.md#list-batches) instead
   of below.
+- `report`: follow [run report](references/report.md) instead of below.
 - `batch:<id>`: scope to open tickets carrying both `batch:<id>` and
   `ready-for-agent` (with the usual exclusions) and append `<id>` to the chat
   title. If none match, report that, list existing `batch:*` labels, and stop.
