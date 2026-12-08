@@ -1,6 +1,6 @@
 ---
 name: ticket_marathon
-description: Run dependency-ready tickets in parallel worker chats (Codex chats or Claude Code sessions) with isolated worktrees and verified integration.
+description: Run dependency-ready tickets in parallel worker chats (Codex chats, Claude Code sessions, or Antigravity subagents) with isolated worktrees and verified integration.
 disable-model-invocation: true
 ---
 
@@ -17,7 +17,9 @@ Run continuously in the current chat without a schedule.
 
 The chat tool names below are Codex's. In the Claude Code desktop app, follow
 [the Claude Code mapping](references/claude-code.md) for dispatch, waiting, quota pauses and
-follow-ups.
+follow-ups. In Antigravity, follow
+[the Antigravity mapping](references/antigravity.md) for dispatch, waiting,
+follow-ups and subagent lifecycle.
 
 ## Arguments
 

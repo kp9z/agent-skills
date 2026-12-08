@@ -87,7 +87,7 @@ configuration, label mapping, and domain rules. The iOS bundle stays project-loc
   `$to_ticket_yolo` or `/to_ticket_yolo`.
 
 - `ticket_marathon` runs dependency-ready tickets in parallel from one
-  orchestrator chat in Codex or the Claude Code desktop app. It runs tickets
+  orchestrator chat in Codex, the Claude Code desktop app, or Antigravity. It runs tickets
   with foreseeable conflicts one at a time.
   Orchestrator titles include the repository and run date. Worker follow-up
   authorization persists across resumes. Completed dispatches can be archived
@@ -100,9 +100,10 @@ configuration, label mapping, and domain rules. The iOS bundle stays project-loc
   The marathon rechecks the full live queue before finishing and continues in
   the current chat when newly eligible tickets appear within the selected scope.
   In Claude Code it pauses near plan usage limits and resumes after the reset.
-  It requires project tracker configuration and either Codex app chat tools or
-  Claude Code desktop sessions (see its `references/claude-code.md`), and runs
-  only through explicit `$ticket_marathon` or `/ticket_marathon` invocation.
+  It requires project tracker configuration and Codex app chat tools, Claude
+  Code desktop sessions (`references/claude-code.md`), or Antigravity
+  subagents (`references/antigravity.md`), and runs only through explicit
+  `$ticket_marathon` or `/ticket_marathon` invocation.
 
 - `create_mockup` builds a quick private HTML mockup with 2–3 variants (always
   including today's behaviour) from the project's design reference and real data,
