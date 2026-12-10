@@ -106,9 +106,9 @@ configuration, label mapping, and domain rules. The iOS bundle stays project-loc
   It requires project tracker configuration and runs only through explicit
   `$ticket_marathon` or `/ticket_marathon` invocation.
 
-- `create_mockup` builds a quick private HTML mockup with 2–3 variants (always
-  including today's behaviour) from the project's design reference and real data,
-  so a UI idea is agreed before any code.
+- `show_me` builds a throwaway self-contained HTML visual (UI mockup following the
+  repo's design guide, flow, diagram, or side-by-side comparison against today's
+  behavior) displayed as an artifact so an idea is agreed before coding.
 
 - `harness_improver` investigates the current chat and related workers for recurring
   workflow blockers, then proposes reusable harness fixes with evidence and quality
