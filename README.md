@@ -50,8 +50,9 @@ Installation and source details are in
 [`bundles/build-ios-apps/UPSTREAM.md`](bundles/build-ios-apps/UPSTREAM.md).
 
 - `push_to_testflight` archives and uploads the current production iOS app through
-  its configured CLI workflow. It runs only as `$push_to_testflight` or
-  `/push_to_testflight`, preserves the app version, and ends after upload.
+  its configured CLI workflow, and attaches English-only What to Test notes via
+  the App Store Connect API when configured. It runs only as `$push_to_testflight`
+  or `/push_to_testflight` and preserves the app version.
 
 ### kFlows
 

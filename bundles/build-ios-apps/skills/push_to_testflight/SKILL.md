@@ -1,12 +1,12 @@
 ---
 name: push_to_testflight
-description: Archive the current production iOS app and upload it to TestFlight through the project's CLI workflow, optionally specifying the app version.
+description: Archive the current production iOS app, upload it to TestFlight through the project's CLI workflow, and attach English-only What to Test notes via the App Store Connect API when configured.
 disable-model-invocation: true
 ---
 
 # Push to TestFlight
 
-Run only when the user explicitly invokes `$push_to_testflight` or `/push_to_testflight`. Invocation authorizes archiving and uploading the current project's production app to TestFlight. Finish after reporting the command result; do not open Chrome, monitor Apple processing, assign tester groups, or release to the App Store.
+Run only when the user explicitly invokes `$push_to_testflight` or `/push_to_testflight`. Invocation authorizes archiving, uploading the current project's production app to TestFlight, and setting its English-only What to Test notes when API access is configured. Finish after reporting the result; do not open Chrome, assign tester groups, or release to the App Store.
 
 ## Usage
 
@@ -49,11 +49,39 @@ xcodebuild -exportArchive -archivePath "$release_dir/SkinSense.xcarchive" \
 
 Read the three key values from the JSON file into shell variables; never print them. Record in the release record that the key route was used.
 
+## What to Test notes
+
+7. When configured App Store Connect API access is available, attach English-only (`en-US`) What to Test notes after `upload` succeeds. Use concise feature/change bullets supplied by the user, or draft 2–4 concise bullets from the commits since the previous TestFlight build.
+
+For SkinSense, run `scripts/testflight_notes.py` against the uploaded archive so `Environment`, `Version`, and `Build` are read directly from `Info.plist`:
+
+```sh
+python3 scripts/testflight_notes.py \
+  --archive "$release_dir/SkinSense.xcarchive" \
+  --item "<concise feature change 1>" \
+  --item "<concise feature change 2>"
+```
+
+The script waits for Apple build processing (`processingState == VALID`) and creates or updates the `en-US` `betaBuildLocalizations` entry with:
+
+```text
+Environment: <Development|Staging>
+Build: <version> (<build>)
+
+What to test:
+- <concise feature change 1>
+- <concise feature change 2>
+```
+
+Save the posted note summary in the release record. To revise notes on an already-uploaded build later without re-uploading, pass `--environment`, `--version`, and `--build` instead of `--archive`.
+
 ## Failures and completion
+
+- What to Test notes timeout or API failure: the build is already uploaded. Report the upload success, log path, exact notes error, and the `scripts/testflight_notes.py` command to retry once processing completes; do not re-upload.
 
 - Release-check hold from a network timeout (for example SkinSense's `chat-contract.json` with `decision: hold` and curl 28 fetching `openapi.json`): no export ran. Confirm the host answers, keep the hold record (copy it to `chat-contract-timeout-hold.json`), and retry once with the same archive. A hold for any other reason is a real failure; report it.
 - Account-access failure ("App Store Connect access for <team> is required"): when a configured API key exists, take the key route above with the same archive first. Otherwise, or if the key route also fails on access, stop and report the exact error. Ask the user to complete Xcode authentication. After they confirm, retry with the same archive. If a manual upload may have happened meanwhile, check its outcome or validate first to avoid another upload of the same build. Account visibility in Settings alone does not establish CLI authentication.
 - Duplicate build: Apple received a build with that number. Confirm whether it was this same archive before treating the request as complete. For a new upload, preserve the app version, choose a higher build number using the available evidence, and rearchive. Allow one duplicate-number recovery per invocation; stop on another collision rather than repeatedly uploading.
 - Connection loss or an uncertain upload result: inspect the existing log and available Apple build status before retrying. If receipt cannot be determined, report the uncertainty and request the missing outcome. Do not blindly repeat an upload.
 - Build, signing, or validation failure: report the error and relevant artifact/log paths. Do not repeatedly retry unchanged commands or alter account/security settings.
-- Success: record the CLI's explicit upload success and report the version/build and log path. Say "uploaded; Apple processing not checked." Upload completion does not establish tester availability. End here.
+- Success: record the CLI's explicit upload success and report the version/build, log path, and posted `en-US` What to Test note (or state "uploaded; What to Test notes skipped (no API key configured)" when no API key is present). End here.

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "name": "build-ios-apps",
   "type": "skill-bundle",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "source": {
     "repository": "https://github.com/openai/plugins",
     "url": "https://github.com/openai/plugins/tree/main/plugins/build-ios-apps",
