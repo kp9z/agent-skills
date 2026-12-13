@@ -88,8 +88,8 @@ configuration, label mapping, and domain rules. The iOS bundle stays project-loc
   `$to_ticket_yolo` or `/to_ticket_yolo`.
 
 - `remind_me_later` creates GitHub ticket(s) via the included `to-tickets` skill
-  with the project's canonical `ready-for-human` label instead of `ready-for-agent`,
-  so deferred items stay queued for human review. It runs only when explicitly
+  with the project's canonical `needs-triage` label instead of `ready-for-agent`,
+  so deferred items stay queued for human triage. It runs only when explicitly
   invoked as `$remind_me_later` or `/remind_me_later`.
 
 - `ticket_marathon` runs dependency-ready tickets one at a time from one

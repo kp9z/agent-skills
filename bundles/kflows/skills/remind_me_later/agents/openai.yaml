@@ -1,7 +1,7 @@
 interface:
   display_name: "Remind Me Later"
-  short_description: "Create GitHub ticket(s) via to-tickets labeled ready-for-human"
-  default_prompt: "Use $remind_me_later to create GitHub ticket(s) via to-tickets with the ready-for-human label."
+  short_description: "Create GitHub ticket(s) via to-tickets labeled needs-triage"
+  default_prompt: "Use $remind_me_later to create GitHub ticket(s) via to-tickets with the needs-triage label."
 
 policy:
   allow_implicit_invocation: false
