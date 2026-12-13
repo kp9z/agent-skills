@@ -87,6 +87,11 @@ configuration, label mapping, and domain rules. The iOS bundle stays project-loc
   tracker configuration, and runs only when explicitly invoked as
   `$to_ticket_yolo` or `/to_ticket_yolo`.
 
+- `remind_me_later` creates GitHub ticket(s) via the included `to-tickets` skill
+  with the project's canonical `ready-for-human` label instead of `ready-for-agent`,
+  so deferred items stay queued for human review. It runs only when explicitly
+  invoked as `$remind_me_later` or `/remind_me_later`.
+
 - `ticket_marathon` runs dependency-ready tickets one at a time from one
   orchestrator chat in Codex (`references/codex.md`), the Claude Code desktop
   app (`references/claude-code.md`), or Antigravity (`references/antigravity.md`).
@@ -136,7 +141,7 @@ configuration, label mapping, and domain rules. The iOS bundle stays project-loc
   It keeps anything active, uncommitted, or tied to an open issue or PR, asks
   once before acting, and never deletes branches or simulators. It runs only as `/clean_up_chat` or `$clean_up_chat`.
 
-The underscore spellings of `to_ticket_yolo`, `ticket_marathon`,
+The underscore spellings of `to_ticket_yolo`, `remind_me_later`, `ticket_marathon`,
 `harness_improver`, `sync_skills`, and `clean_up_chat` preserve their requested invocation names.
 
 ### Misc

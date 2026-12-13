@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "name": "kflows",
   "type": "skill-bundle",
-  "version": "2.16.0",
+  "version": "2.17.0",
   "skills": [
     {
       "name": "to_ticket_yolo",
@@ -35,6 +35,10 @@
     {
       "name": "show_me",
       "path": "skills/show_me"
+    },
+    {
+      "name": "remind_me_later",
+      "path": "skills/remind_me_later"
     },
     {
       "name": "grill-me",
