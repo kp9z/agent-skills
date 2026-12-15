@@ -11,15 +11,15 @@ Run only when the user explicitly invokes `$push_to_testflight` or `/push_to_tes
 ## Usage
 
 ```text
-$push_to_testflight [version]
-/push_to_testflight [version]
+$push_to_testflight [dev|stg] [version]
+/push_to_testflight [dev|stg] [version]
 ```
 
-`version` is an optional positional marketing version, such as `1.0.1`. For example, `$push_to_testflight 1.0.1` archives and uploads version `1.0.1` with a separately selected build number. Accept numeric `x.y` or `x.y.z`; stop and report invalid or extra arguments before running release commands. Treat the supplied version as the intended version even when configuration or older archives differ. Pass it explicitly through the project's version override to archive and upload commands (and any required validation/export commands). When omitted, resolve the version from the user's release context or current release configuration as below.
+`dev` or `stg` optionally selects the environment (`staging` is accepted for `stg`); when omitted, match the previous upload. `version` is an optional positional marketing version, such as `1.0.1`. For example, `$push_to_testflight 1.0.1` archives and uploads version `1.0.1` with a separately selected build number. Accept numeric `x.y` or `x.y.z`; stop and report invalid or extra arguments before running release commands. Treat the supplied version as the intended version even when configuration or older archives differ. Pass it explicitly through the project's version override to archive and upload commands (and any required validation/export commands). When omitted, resolve the version from the user's release context or current release configuration as below.
 
 ## Resolve the release
 
-1. Read the project's agent instructions, release script, and release configuration. Follow a release-document pointer when present. Use the production target, bundle ID, signing team, and distribution scope already configured by the project. In SkinSense, read `scripts/release.sh` and the release check in `docs/chat-development.md` ("Release check for SkinBie questions"). The script archives the `SkinSense Dev` scheme by default (`SKINSENSE_ENVIRONMENT=staging` selects Staging), runs that chat-contract check before every export, and distributes to internal TestFlight testers only. Match the scheme of the previous upload unless the user asks otherwise. Other projects must supply their own supported CLI workflow; do not invent signing settings.
+1. Read the project's agent instructions, release script, and release configuration. Follow a release-document pointer when present. Use the production target, bundle ID, signing team, and distribution scope already configured by the project. In SkinSense, read `scripts/release.sh` and the release check in `docs/chat-development.md` ("Release check for SkinBie questions"). The script archives the `SkinSense Dev` scheme by default (`SKINSENSE_ENVIRONMENT=staging` selects Staging) and runs that chat-contract check before every export. The archive's environment sets distribution: Development builds upload internal-only (`testFlightInternalTestingOnly`), Staging builds upload App Store eligible, so they can join external TestFlight groups. Match the scheme of the previous upload unless the user asks otherwise. Other projects must supply their own supported CLI workflow; do not invent signing settings.
 2. Use the version argument when supplied. Otherwise preserve the app version selected by the user or current release configuration, including three-part versions such as `1.0.1`; resolve any ambiguity between conversation, configuration, and archives before archiving. Keep the marketing version separate from the build number: `1.0.1 (5)` means version `1.0.1`, build `5`. Never bump the app version merely to resolve a duplicate build number.
 3. Inspect existing archives, upload logs, and release records for the intended app. If configured API access is available, query Apple's existing builds through that access. For SkinSense, the App Store Connect API key is described by `~/.appstoreconnect/skinsense-api.json` (`issuer_id`, `key_id`, `private_key_path`); list `GET /v1/builds?filter[app]=<app id>&sort=-uploadedDate` with an ES256 JWT signed by `openssl dgst -sha256 -sign` (convert its DER signature to raw r‖s), since the system Python has no `jwt` or `cryptography` module. Choose a positive integer greater than the known build numbers, including manual uploads disclosed by the user. Local files alone cannot prove a number is unused on Apple. Announce the selected version/build and source commit, then proceed within the user's request.
 
@@ -29,10 +29,10 @@ $push_to_testflight [version]
 5. Reuse an existing archive only when its recorded source fingerprint, version, build number, production target, and signing configuration match this release and there is no successful upload record for it. A matching directory name or Git commit alone does not establish identical inputs when the tree was dirty. Otherwise archive once. Save a release record beside the ignored artifacts containing source commit, a fingerprint of actual build inputs (including dirty/untracked inputs), version/build, target, bundle ID, signing team, archive path, checks, and command results. Keep credentials out of this record.
 6. Use the project's CLI upload command directly. Reuse its signing and export options. Use the existing Xcode account with `-allowProvisioningUpdates`, or an API key only if already configured. Keep `.p8` contents and account secrets outside chat, logs, and Git. Poll the running command to its exit status and inspect its final result; a launched command is not an uploaded build.
 
-For SkinSense, set the resolved values explicitly on both commands; the script otherwise defaults the version to `1.0`:
+For SkinSense, set the resolved values explicitly on both commands (`release_environment` is `development` or `staging`); the script otherwise defaults the version to `1.0`:
 
 ```sh
-DEVELOPMENT_TEAM="$release_team" VERSION="$release_version" BUILD_NUMBER="$release_build" scripts/release.sh archive
+SKINSENSE_ENVIRONMENT="$release_environment" DEVELOPMENT_TEAM="$release_team" VERSION="$release_version" BUILD_NUMBER="$release_build" scripts/release.sh archive
 DEVELOPMENT_TEAM="$release_team" VERSION="$release_version" BUILD_NUMBER="$release_build" scripts/release.sh upload
 ```
 
