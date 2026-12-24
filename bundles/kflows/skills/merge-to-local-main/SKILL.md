@@ -1,6 +1,7 @@
 ---
 name: merge-to-local-main
 description: Ship the current chat's work to main through a pull request. Opens the PR, has a subagent run and fix tests, updates the PR, merges once green, then syncs local main. Use only when the user explicitly invokes /merge-to-local-main or $merge-to-local-main. Do not activate from a natural-language request alone.
+disable-model-invocation: true
 ---
 
 # Merge to Main via Pull Request

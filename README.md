@@ -11,7 +11,7 @@ performing the installation.
 
 | Bundle | Purpose | Install instruction |
 | --- | --- | --- |
-| `build-ios-apps` | Apple design review and TestFlight upload | [`bundles/build-ios-apps/INSTALL.md`](bundles/build-ios-apps/INSTALL.md) |
+| `build-ios-apps` | TestFlight upload | [`bundles/build-ios-apps/INSTALL.md`](bundles/build-ios-apps/INSTALL.md) |
 | `kflows` | GitHub setup, triage, planning, implementation, review, and personal workflows | [`bundles/kflows/INSTALL.md`](bundles/kflows/INSTALL.md) |
 | `destructive-command-hooks` | A shared destructive-command blocker with Codex and Claude Code adapters | [`bundles/destructive-command-hooks/INSTALL.md`](bundles/destructive-command-hooks/INSTALL.md) |
 | `misc` | Local utilities for macOS disk cleanup | [`bundles/misc/INSTALL.md`](bundles/misc/INSTALL.md) |
@@ -37,8 +37,7 @@ appropriate destination.
 
 ### Build iOS Apps
 
-The `apple-design` skill provides HIG-based design review, and
-`push_to_testflight` handles releases.
+This bundle contains the `push_to_testflight` release skill.
 Installation and source details are in
 [`bundles/build-ios-apps/INSTALL.md`](bundles/build-ios-apps/INSTALL.md) and
 [`bundles/build-ios-apps/UPSTREAM.md`](bundles/build-ios-apps/UPSTREAM.md).
@@ -69,8 +68,6 @@ configuration, label mapping, and domain rules. The iOS bundle stays project-loc
 - `codebase-design` and `improve-codebase-architecture` guide module design
   and architectural improvements.
 - `domain-modeling` maintains `GLOSSARY.md` and architectural decisions.
-- `improve-test-quality` audits and improves regression protection and feedback time,
-  including behavior-to-test mapping and brief repository agent guidance when useful.
 - `writing-for-agents` guides skill and project instruction authoring.
 
 - `grill-me-in-batch` sharpens multiple features in one chat, tracking shared
@@ -80,11 +77,6 @@ configuration, label mapping, and domain rules. The iOS bundle stays project-loc
   linked issues without approval pauses. It requires those two skills and project
   tracker configuration, and runs only when explicitly invoked as
   `$to_ticket_yolo` or `/to_ticket_yolo`.
-
-- `remind_me_later` creates GitHub ticket(s) via the included `to-tickets` skill
-  with the project's canonical `needs-triage` label instead of `ready-for-agent`,
-  so deferred items stay queued for human triage. It runs only when explicitly
-  invoked as `$remind_me_later` or `/remind_me_later`.
 
 - `ticket_marathon` runs dependency-ready tickets one at a time from one
   orchestrator chat in Codex (`references/codex.md`), the Claude Code desktop
@@ -106,9 +98,9 @@ configuration, label mapping, and domain rules. The iOS bundle stays project-loc
   It requires project tracker configuration and runs only through explicit
   `$ticket_marathon` or `/ticket_marathon` invocation.
 
-- `show_me` builds a throwaway self-contained HTML visual (UI mockup following the
-  repo's design guide, flow, diagram, or side-by-side comparison against today's
-  behavior) displayed as an artifact so an idea is agreed before coding.
+- `show_me` opens a standalone artifact about the current conversation: a Markdown
+  document, or a throwaway HTML mockup, diagram, or side-by-side comparison. It runs
+  only as `/show_me` or `$show_me`.
 
 - `harness_improver` investigates the current chat and related workers for recurring
   workflow blockers, then proposes reusable harness fixes with evidence and quality
@@ -135,7 +127,7 @@ configuration, label mapping, and domain rules. The iOS bundle stays project-loc
   It keeps anything active, uncommitted, or tied to an open issue or PR, asks
   once before acting, and never deletes branches or simulators. It runs only as `/clean_up_chat` or `$clean_up_chat`.
 
-The underscore spellings of `to_ticket_yolo`, `remind_me_later`, `ticket_marathon`,
+The underscore spellings of `to_ticket_yolo`, `ticket_marathon`,
 `harness_improver`, `sync_skills`, and `clean_up_chat` preserve their requested invocation names.
 
 ### Misc

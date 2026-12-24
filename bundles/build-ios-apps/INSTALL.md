@@ -1,6 +1,6 @@
 # Install Build iOS Apps
 
-This bundle contains two skills: `apple-design` and `push_to_testflight`. Read
+This bundle contains one skill: `push_to_testflight`. Read
 [manifest.json](manifest.json) and [UPSTREAM.md](UPSTREAM.md) before installing.
 
 1. Determine the active harness and its documented skill directory. For Codex,

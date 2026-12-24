@@ -1,6 +1,7 @@
 ---
 name: free_space
 description: Reclaim disk space on this Mac by clearing known rebuildable caches, then offering larger cleanups for confirmation. Use for /free_space, cache cleanup, or a read-only estimate of reclaimable space.
+disable-model-invocation: true
 ---
 
 # Free space

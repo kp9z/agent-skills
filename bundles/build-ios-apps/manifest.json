@@ -2,16 +2,8 @@
   "schemaVersion": 1,
   "name": "build-ios-apps",
   "type": "skill-bundle",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "skills": [
-    {
-      "name": "apple-design",
-      "path": "skills/apple-design",
-      "source": {
-        "repository": "https://github.com/dickwu/apple-design-skill",
-        "snapshot": "Copied from the existing SkinSense installation; upstream revision unknown"
-      }
-    },
     {
       "name": "push_to_testflight",
       "path": "skills/push_to_testflight",
