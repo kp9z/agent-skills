@@ -11,7 +11,7 @@ performing the installation.
 
 | Bundle | Purpose | Install instruction |
 | --- | --- | --- |
-| `build-ios-apps` | Nine OpenAI iOS skills, testing, design review, and TestFlight upload | [`bundles/build-ios-apps/INSTALL.md`](bundles/build-ios-apps/INSTALL.md) |
+| `build-ios-apps` | Apple design review and TestFlight upload | [`bundles/build-ios-apps/INSTALL.md`](bundles/build-ios-apps/INSTALL.md) |
 | `kflows` | GitHub setup, triage, planning, implementation, review, and personal workflows | [`bundles/kflows/INSTALL.md`](bundles/kflows/INSTALL.md) |
 | `destructive-command-hooks` | A shared destructive-command blocker with Codex and Claude Code adapters | [`bundles/destructive-command-hooks/INSTALL.md`](bundles/destructive-command-hooks/INSTALL.md) |
 | `misc` | Local utilities for macOS disk cleanup | [`bundles/misc/INSTALL.md`](bundles/misc/INSTALL.md) |
@@ -37,14 +37,8 @@ appropriate destination.
 
 ### Build iOS Apps
 
-The complete OpenAI plugin snapshot includes nine skills for App Intents,
-SwiftUI, Simulator debugging and browser mirroring, performance profiling,
-and memory leak investigation. The local `ios-testing` skill adds Swift Testing,
-XCTest, and XCUITest workflows. `ios-test-planner` inspects the codebase and
-available APIs, proposes scenarios and setup for user approval, then hands
-approved scenarios to `ios-testing` for implementation and the first run. Both
-local skills remain included when upstream is refreshed. The bundled
-`apple-design` skill adds HIG-based design review and is also preserved on refresh.
+The `apple-design` skill provides HIG-based design review, and
+`push_to_testflight` handles releases.
 Installation and source details are in
 [`bundles/build-ios-apps/INSTALL.md`](bundles/build-ios-apps/INSTALL.md) and
 [`bundles/build-ios-apps/UPSTREAM.md`](bundles/build-ios-apps/UPSTREAM.md).
@@ -165,10 +159,6 @@ bundles/
 │   ├── INSTALL.md
 │   ├── manifest.json
 │   ├── UPSTREAM.md
-│   ├── .codex-plugin/
-│   ├── .mcp.json
-│   ├── agents/
-│   ├── assets/
 │   └── skills/
 ├── kflows/
 │   ├── INSTALL.md

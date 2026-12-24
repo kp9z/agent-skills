@@ -2,72 +2,8 @@
   "schemaVersion": 1,
   "name": "build-ios-apps",
   "type": "skill-bundle",
-  "version": "0.5.2",
-  "source": {
-    "repository": "https://github.com/openai/plugins",
-    "url": "https://github.com/openai/plugins/tree/main/plugins/build-ios-apps",
-    "ref": "main",
-    "checkForUpdatesBeforeInstall": true,
-    "path": "plugins/build-ios-apps",
-    "commit": "0722921d5542fc593105c27bd52630babd8b8c2a",
-    "license": "MIT (declared in upstream plugin manifest)",
-    "version": "0.1.2"
-  },
+  "version": "0.6.0",
   "skills": [
-    {
-      "name": "ios-app-intents",
-      "path": "skills/ios-app-intents"
-    },
-    {
-      "name": "ios-debugger-agent",
-      "path": "skills/ios-debugger-agent"
-    },
-    {
-      "name": "ios-ettrace-performance",
-      "path": "skills/ios-ettrace-performance"
-    },
-    {
-      "name": "ios-memgraph-leaks",
-      "path": "skills/ios-memgraph-leaks"
-    },
-    {
-      "name": "ios-simulator-browser",
-      "path": "skills/ios-simulator-browser"
-    },
-    {
-      "name": "swiftui-liquid-glass",
-      "path": "skills/swiftui-liquid-glass"
-    },
-    {
-      "name": "swiftui-performance-audit",
-      "path": "skills/swiftui-performance-audit"
-    },
-    {
-      "name": "swiftui-ui-patterns",
-      "path": "skills/swiftui-ui-patterns"
-    },
-    {
-      "name": "swiftui-view-refactor",
-      "path": "skills/swiftui-view-refactor"
-    },
-    {
-      "name": "ios-testing",
-      "path": "skills/ios-testing",
-      "source": {
-        "repository": "https://github.com/kp9z/agent-skills",
-        "path": "bundles/build-ios-apps/skills/ios-testing",
-        "version": "1.1.0"
-      }
-    },
-    {
-      "name": "ios-test-planner",
-      "path": "skills/ios-test-planner",
-      "source": {
-        "repository": "https://github.com/kp9z/agent-skills",
-        "path": "bundles/build-ios-apps/skills/ios-test-planner",
-        "version": "1.0.0"
-      }
-    },
     {
       "name": "apple-design",
       "path": "skills/apple-design",
